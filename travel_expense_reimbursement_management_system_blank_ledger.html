@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Travel &amp; Expense Reimbursement Management System (LKR)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Subtle scrollbar for dense enterprise tables */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <!-- Toast / Status Banner Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Top Navigation & Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-4 gap-4">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <!-- Wallet / Ledger SVG Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5A2.5 2.5 0 015.5 5h13A2.5 2.5 0 0121 7.5v9a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 16.5v-9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 12h.01M3 9.5h18" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">
+                Travel &amp; Expense Reimbursement Ledger
+              </h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                LKR Workflow &middot; Blank Slate
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Ref.No sequence starting at <span class="font-semibold text-slate-700 tabular-nums">1064</span> &middot; Zero initial expenses &middot; Ready for new entries
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Toolbar -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnOpenAddModal"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Add Expense Row
+          </button>
+
+          <button
+            id="btnImportTrigger"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg shadow-sm transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Import CSV
+          </button>
+          <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden" />
+
+          <div class="relative inline-flex rounded-lg shadow-sm">
+            <button
+              id="btnExportCsv"
+              type="button"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-l-lg transition cursor-pointer"
+              title="Download CSV"
+            >
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Export CSV
+            </button>
+            <button
+              id="btnExportJson"
+              type="button"
+              class="inline-flex items-center justify-center px-2.5 py-2 text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 border-y border-r border-slate-300 rounded-r-lg transition cursor-pointer"
+              title="Download JSON backup"
+            >
+              JSON
+            </button>
+          </div>
+
+          <button
+            id="btnResetData"
+            type="button"
+            class="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
+            title="Clear all rows and reset Ref.No sequence to 1064"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Reset to Blank (Ref.No 1064)
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex gap-6 -mb-px overflow-x-auto" aria-label="Views">
+        <button
+          id="tabSummaryLedger"
+          type="button"
+          class="py-3 px-1 border-b-2 text-sm font-semibold border-indigo-600 text-indigo-600 whitespace-nowrap flex items-center gap-2 cursor-pointer"
+        >
+          <span>Expense Ledger (Ref.No 1064+)</span>
+          <span id="badgeSummaryCount" class="px-2 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-700 tabular-nums">0</span>
+        </button>
+        <button
+          id="tabItemizedAudit"
+          type="button"
+          class="py-3 px-1 border-b-2 text-sm font-medium border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap flex items-center gap-2 cursor-pointer"
+        >
+          <span>Bill Status &amp; Audit Notes</span>
+          <span id="badgeLineItemsCount" class="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-600 tabular-nums">0</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Summary KPI & Advance Settlement Row -->
+    <section aria-label="Financial Summary KPIs" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      <!-- Gross Total -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Gross Total</span>
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+        </div>
+        <div id="kpiGrossTotal" class="mt-2 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">LKR 0</div>
+        <p id="kpiGrossSub" class="text-xs text-slate-500 mt-1 tabular-nums">Across 0 expense rows</p>
+      </div>
+
+      <!-- Bill Attached / Issued -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Bill Attached / Issued</span>
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-700">
+            Verified
+          </span>
+        </div>
+        <div id="kpiBillIssued" class="mt-2 text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums">LKR 0</div>
+        <p id="kpiBillIssuedSub" class="text-xs text-slate-500 mt-1 tabular-nums">0 entries with bill</p>
+      </div>
+
+      <!-- Bill Not Issued -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Bill Not Issued</span>
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-700">
+            Unbilled
+          </span>
+        </div>
+        <div id="kpiBillNotIssued" class="mt-2 text-xl sm:text-2xl font-bold text-amber-700 tabular-nums">LKR 0</div>
+        <p id="kpiBillNotIssuedSub" class="text-xs text-slate-500 mt-1 tabular-nums">0 entries without bill</p>
+      </div>
+
+      <!-- Advance Covered (Editable) -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Advance Covered</span>
+          <button
+            id="btnEditAdvance"
+            type="button"
+            class="text-xs font-medium text-indigo-600 hover:text-indigo-800 underline underline-offset-2 cursor-pointer"
+          >
+            Edit
+          </button>
+        </div>
+        <div id="kpiAdvanceDisplay" class="mt-2 text-xl sm:text-2xl font-bold text-slate-700 tabular-nums">LKR 0</div>
+        <div id="advanceEditorBox" class="hidden mt-2 flex items-center gap-1.5">
+          <input
+            id="inputAdvanceAmount"
+            type="number"
+            min="0"
+            step="1"
+            class="w-full px-2 py-1 text-sm border border-indigo-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums"
+          />
+          <button
+            id="btnSaveAdvance"
+            type="button"
+            class="px-2.5 py-1 text-xs font-semibold bg-indigo-600 text-white rounded-md hover:bg-indigo-700 cursor-pointer"
+          >
+            Save
+          </button>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Deducted from reimbursement</p>
+      </div>
+
+      <!-- Net Balance Payable -->
+      <div class="bg-indigo-900 text-white rounded-xl border border-indigo-800 p-4 shadow-sm flex flex-col justify-between sm:col-span-2 xl:col-span-1">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-200">Net Balance</span>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-800 text-indigo-100">Net Payable</span>
+        </div>
+        <div id="kpiNetBalance" class="mt-2 text-xl sm:text-2xl font-bold text-white tabular-nums">LKR 0</div>
+        <p class="text-xs text-indigo-200 mt-1">Gross minus Advance Covered</p>
+      </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <section aria-label="Search and Filters" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- Search Text -->
+        <div class="lg:col-span-2 relative">
+          <label for="filterSearch" class="sr-only">Search purpose, route, date, or Ref.No</label>
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+          </svg>
+          <input
+            id="filterSearch"
+            type="text"
+            placeholder="Search Ref.No, date, purpose, route, or audit note..."
+            class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          />
+        </div>
+
+        <!-- Request User Filter -->
+        <div>
+          <label for="filterUser" class="sr-only">Filter by Request User</label>
+          <select
+            id="filterUser"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="ALL">All Request Users</option>
+          </select>
+        </div>
+
+        <!-- Category Filter -->
+        <div>
+          <label for="filterCategory" class="sr-only">Filter by Category</label>
+          <select
+            id="filterCategory"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="ALL">All Categories</option>
+            <option value="RC">RC</option>
+            <option value="Travel">Travel</option>
+            <option value="Meals">Meals</option>
+            <option value="Lodging">Lodging</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <!-- Bill Status / Audit Filter -->
+        <div>
+          <label for="filterBillStatus" class="sr-only">Filter by Bill Status</label>
+          <select
+            id="filterBillStatus"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="ALL">All Bill / Audit Statuses</option>
+            <option value="Bill Attached/Issued">Bill Attached/Issued</option>
+            <option value="Bill Not Issued">Bill Not Issued</option>
+            <option value="Mixed (Bill & Unbilled)">Mixed (Bill &amp; Unbilled)</option>
+            <option value="Zero Cost (Hotel Vehicle)">Zero Cost (Hotel Vehicle)</option>
+            <option value="AUDIT_FLAG">Has Audit Flag / Note</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
+        <div id="filterResultSummary" class="tabular-nums">Showing all entries</div>
+        <button
+          id="btnClearFilters"
+          type="button"
+          class="font-medium text-indigo-600 hover:text-indigo-800 cursor-pointer"
+        >
+          Clear active filters
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: Summary Table View (Primary Ledger) -->
+    <section id="viewSummaryLedger" aria-label="Summary Table View" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/60">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Primary Expense Ledger</h2>
+          <p class="text-xs text-slate-500">
+            Click any <span class="font-medium text-slate-700">Request User</span> or <span class="font-medium text-slate-700">Category</span> to update inline, or use <span class="font-medium text-slate-700">Edit</span> for full row details.
+          </p>
+        </div>
+        <div id="filteredSummarySubtotal" class="text-xs font-semibold text-slate-700 tabular-nums">
+          Filtered Sum: LKR 0
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider">
+            <tr>
+              <th scope="col" class="px-4 py-3 text-left whitespace-nowrap">Date</th>
+              <th scope="col" class="px-4 py-3 text-left whitespace-nowrap">Request User</th>
+              <th scope="col" class="px-4 py-3 text-left whitespace-nowrap">Ref.No</th>
+              <th scope="col" class="px-4 py-3 text-right whitespace-nowrap">Amount (LKR)</th>
+              <th scope="col" class="px-4 py-3 text-left min-w-[220px]">Purpose</th>
+              <th scope="col" class="px-4 py-3 text-left whitespace-nowrap">Category</th>
+              <th scope="col" class="px-4 py-3 text-left min-w-[190px]">Bill Status / Audit Flag</th>
+              <th scope="col" class="px-4 py-3 text-right whitespace-nowrap">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="summaryTableBody" class="divide-y divide-slate-200 bg-white">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+          <tfoot id="summaryTableFooter" class="bg-slate-50 border-t-2 border-slate-300 font-semibold text-slate-900 tabular-nums">
+            <!-- Populated dynamically via JS -->
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 2: Itemized Line-Items View (49 Granular Legs) -->
+    <section id="viewItemizedAudit" aria-label="Itemized Line-Items View" class="hidden space-y-4">
+      <!-- Audit Callout Banner -->
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-950">
+        <div class="flex items-start gap-3">
+          <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <div class="space-y-1">
+            <h3 class="font-semibold text-amber-900">Workbook Reconciliation &amp; Audit Notes</h3>
+            <ul class="list-disc list-inside text-xs sm:text-sm text-amber-900/90 space-y-1">
+              <li><span class="font-semibold">Expenses-2.xlsx:</span> Header is titled <em>"Expenses For May/June 2026"</em>, while cell dates record <span class="font-mono text-xs">2026-09-05</span> and <span class="font-mono text-xs">2026-09-21</span>, and includes a <span class="font-semibold tabular-nums">LKR 6,000</span> advance deduction.</li>
+              <li><span class="font-semibold">Aluthgama-CTT 04 - 10 October Expenses sheet.xlsx:</span> Sheet 1 records <span class="font-mono text-xs">2026-04-10</span> (likely DD/MM vs MM/DD formatting for 04 Oct), and Sheet 2 records <span class="font-mono text-xs">30/08/2026</span> under the 10 Oct heading (including a LKR 0 hotel vehicle leg).</li>
+              <li><span class="font-semibold">2026.10.19_WCL to Thissamaharama.xlsx:</span> Filename references Thissamaharama, while the worksheet is titled <em>"WCL to kaduwela"</em> with legs extending to Kothalawala / Home.</li>
+            </ul>
+          </div>
+        </div>
+    <!-- VIEW 2: Itemized Line-Items View (Bill Status & Audit Notes) -->
+    <section id="viewItemizedAudit" aria-label="Bill Status and Audit Notes View" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/60">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Bill Status &amp; Audit Notes Tracker</h2>
+            <p class="text-xs text-slate-500">
+              Tracks bill issuance status, source notes, and audit flags for every recorded reimbursement entry.
+            </p>
+          </div>
+          <div id="filteredLineItemsSubtotal" class="text-xs font-semibold text-slate-700 tabular-nums">
+            Filtered Sum: LKR 0
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs font-semibold uppercase tracking-wider">
+              <tr>
+                <th scope="col" class="px-3.5 py-3 text-left whitespace-nowrap">#</th>
+                <th scope="col" class="px-3.5 py-3 text-left whitespace-nowrap">Ref.No</th>
+                <th scope="col" class="px-3.5 py-3 text-left whitespace-nowrap">Date</th>
+                <th scope="col" class="px-3.5 py-3 text-left whitespace-nowrap">Request User</th>
+                <th scope="col" class="px-3.5 py-3 text-left min-w-[230px]">Purpose / Description</th>
+                <th scope="col" class="px-3.5 py-3 text-right whitespace-nowrap">Amount (LKR)</th>
+                <th scope="col" class="px-3.5 py-3 text-left whitespace-nowrap">Bill Status</th>
+                <th scope="col" class="px-3.5 py-3 text-left min-w-[220px]">Source &amp; Audit Notes</th>
+              </tr>
+            </thead>
+            <tbody id="lineItemsTableBody" class="divide-y divide-slate-200 bg-white">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+            <tfoot id="lineItemsTableFooter" class="bg-slate-50 border-t-2 border-slate-300 font-semibold text-slate-900 tabular-nums">
+              <!-- Populated dynamically via JS -->
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Expense Row Modal -->
+  <div id="expenseModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="flex min-h-full items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <h3 id="modalTitle" class="text-base font-bold text-slate-900">Add Expense Entry</h3>
+          <button id="btnCloseModal" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer" aria-label="Close modal">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="expenseForm" class="p-6 space-y-4">
+          <input type="hidden" id="editRowId" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="fieldDate" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                Date <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="fieldDate"
+                type="text"
+                required
+                placeholder="e.g., 2026-10-26"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label for="fieldRefNo" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                Ref.No <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="fieldRefNo"
+                type="number"
+                required
+                min="1"
+                step="1"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="fieldRequestUser" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                Request User <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="fieldRequestUser"
+                list="knownUsersList"
+                type="text"
+                required
+                placeholder="Enter Request User name"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <datalist id="knownUsersList"></datalist>
+            </div>
+
+            <div>
+              <label for="fieldAmount" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                Amount (LKR) <span class="text-rose-500">*</span>
+              </label>
+              <input
+                id="fieldAmount"
+                type="number"
+                required
+                min="0"
+                step="1"
+                placeholder="e.g., 4500"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="fieldPurpose" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+              Purpose <span class="text-rose-500">*</span>
+            </label>
+            <input
+              id="fieldPurpose"
+              type="text"
+              required
+              placeholder="e.g., WCL to Kaduwela site visit"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="fieldCategory" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                Category
+              </label>
+              <select
+                id="fieldCategory"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="RC">RC</option>
+                <option value="Travel">Travel</option>
+                <option value="Meals">Meals</option>
+                <option value="Lodging">Lodging</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="fieldBillStatus" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+                Bill Status
+              </label>
+              <select
+                id="fieldBillStatus"
+                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Mixed (Bill & Unbilled)">Mixed (Bill &amp; Unbilled)</option>
+                <option value="Bill Attached/Issued">Bill Attached/Issued</option>
+                <option value="Bill Not Issued">Bill Not Issued</option>
+                <option value="Zero Cost (Hotel Vehicle)">Zero Cost (Hotel Vehicle)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="fieldAuditFlag" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
+              Audit Note / Flag (Optional)
+            </label>
+            <input
+              id="fieldAuditFlag"
+              type="text"
+              placeholder="e.g., Date mismatch in header or missing receipt note"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+            <button
+              id="btnCancelModal"
+              type="button"
+              class="px-4 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm cursor-pointer"
+            >
+              Save Entry
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (No browser confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="flex min-h-full items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[1px]">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+        <div class="p-6">
+          <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
+          <p id="confirmMessage" class="mt-2 text-sm text-slate-600">Are you sure?</p>
+          <div class="mt-6 flex items-center justify-end gap-2">
+            <button
+              id="btnConfirmCancel"
+              type="button"
+              class="px-4 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              id="btnConfirmProceed"
+              type="button"
+              class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm cursor-pointer"
+            >
+              Proceed
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Travel & Expense Reimbursement Management System (Blank Ledger)
+     * Starts completely blank with zero initial expense rows, LKR 0 advance,
+     * LKR 0 net balance, and Ref.No auto-incrementing from 1064.
+     */
+    (function () {
+      const STORAGE_KEY = 'lkr_expense_reimbursement_blank_v1';
+      const BASE_REF_NO = 1064;
+      const CATEGORIES = ['RC', 'Travel', 'Meals', 'Lodging', 'Other'];
+
+      // Application State starting completely blank with Ref.No starting at 1064
+      let state = {
+        activeTab: 'summary', // 'summary' | 'itemized'
+        advanceCovered: 0,
+        nextRefNo: BASE_REF_NO,
+        summaryRows: [],
+        lineItems: [],
+        filters: {
+          search: '',
+          user: 'ALL',
+          category: 'ALL',
+          billStatus: 'ALL',
+        },
+      };
+
+      // Format number as LKR #,##0
+      function formatLKR(num) {
+        const safe = Number.isFinite(Number(num)) ? Math.round(Number(num)) : 0;
+        return 'LKR ' + safe.toLocaleString('en-US');
+      }
+
+      // Escape HTML safely
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Toast Notification
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colorMap = {
+          success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+          warn: 'bg-amber-900 text-amber-50 border-amber-700',
+          error: 'bg-rose-900 text-rose-50 border-rose-700',
+          info: 'bg-slate-900 text-white border-slate-700',
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-sm font-medium flex items-center justify-between gap-3 transition-all ${colorMap[type] || colorMap.info}`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 2800);
+      }
+
+      // Custom Confirm Modal Promise
+      function confirmDialog(title, message) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('confirmModal');
+          document.getElementById('confirmTitle').textContent = title;
+          document.getElementById('confirmMessage').textContent = message;
+          modal.classList.remove('hidden');
+
+          const btnCancel = document.getElementById('btnConfirmCancel');
+          const btnProceed = document.getElementById('btnConfirmProceed');
+
+          function cleanup(result) {
+            modal.classList.add('hidden');
+            btnCancel.removeEventListener('click', onCancel);
+            btnProceed.removeEventListener('click', onProceed);
+            resolve(result);
+          }
+          function onCancel() {
+            cleanup(false);
+          }
+          function onProceed() {
+            cleanup(true);
+          }
+
+          btnCancel.addEventListener('click', onCancel);
+          btnProceed.addEventListener('click', onProceed);
+        });
+      }
+
+      // Keep lineItems synchronized with summaryRows for Bill Status & Audit Notes view
+      function syncLineItemsFromSummary() {
+        state.lineItems = state.summaryRows.map((row, idx) => ({
+          id: idx + 1,
+          rowId: row.id,
+          refNo: row.refNo,
+          date: row.date,
+          requestUser: row.requestUser,
+          route: row.purpose,
+          amount: Number(row.amount) || 0,
+          billStatus: row.billStatus || 'Mixed (Bill & Unbilled)',
+          category: row.category || 'RC',
+          sourceFile: row.sourceFile || 'Manual Entry',
+          auditNote: row.auditFlag || '',
+        }));
+      }
+
+      // Compute next auto-incrementing Ref.No starting at 1064
+      function getNextRefNo() {
+        const maxRowRef = state.summaryRows.reduce((max, r) => Math.max(max, Number(r.refNo) || 0), 0);
+        const candidate = Math.max(BASE_REF_NO, Number(state.nextRefNo) || BASE_REF_NO, maxRowRef + (state.summaryRows.length ? 1 : 0));
+        return candidate;
+      }
+
+      // Advance sequence tracker after assigning a Ref.No
+      function advanceRefSequence(usedRefNo) {
+        const num = Number(usedRefNo);
+        if (Number.isFinite(num) && num >= BASE_REF_NO) {
+          state.nextRefNo = Math.max(state.nextRefNo || BASE_REF_NO, num + 1);
+        }
+      }
+
+      // Persist to localStorage
+      function saveToStorage() {
+        try {
+          syncLineItemsFromSummary();
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              advanceCovered: state.advanceCovered,
+              nextRefNo: state.nextRefNo,
+              summaryRows: state.summaryRows,
+              lineItems: state.lineItems,
+            })
+          );
+        } catch (err) {
+          console.error('Failed to persist state to localStorage:', err);
+        }
+      }
+
+      // Load from localStorage (defaults to blank slate with Ref.No 1064)
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.summaryRows)) {
+            state.summaryRows = parsed.summaryRows;
+          }
+          if (typeof parsed.advanceCovered === 'number' && !Number.isNaN(parsed.advanceCovered)) {
+            state.advanceCovered = parsed.advanceCovered;
+          }
+          if (typeof parsed.nextRefNo === 'number' && !Number.isNaN(parsed.nextRefNo)) {
+            state.nextRefNo = Math.max(BASE_REF_NO, parsed.nextRefNo);
+          }
+          syncLineItemsFromSummary();
+        } catch (err) {
+          console.warn('Could not load saved data, starting blank:', err);
+        }
+      }
+
+      // Refresh Request User filter dropdown and datalist from current entries
+      function refreshUserFilterOptions() {
+        const select = document.getElementById('filterUser');
+        const datalist = document.getElementById('knownUsersList');
+        const currentVal = select.value;
+        const usersSet = new Set();
+
+        state.summaryRows.forEach((r) => {
+          if (r.requestUser && r.requestUser.trim()) usersSet.add(r.requestUser.trim());
+        });
+
+        const sortedUsers = Array.from(usersSet).sort((a, b) => a.localeCompare(b));
+        select.innerHTML = `<option value="ALL">All Request Users</option>` +
+          sortedUsers.map((u) => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+
+        datalist.innerHTML = sortedUsers.map((u) => `<option value="${escapeHtml(u)}"></option>`).join('');
+
+        if (Array.from(select.options).some((opt) => opt.value === currentVal)) {
+          select.value = currentVal;
+        } else {
+          select.value = 'ALL';
+          state.filters.user = 'ALL';
+        }
+      }
+
+      // Filter helper for Summary Rows
+      function getFilteredSummaryRows() {
+        const q = state.filters.search.trim().toLowerCase();
+        return state.summaryRows.filter((row) => {
+          if (state.filters.user !== 'ALL' && row.requestUser !== state.filters.user) return false;
+          if (state.filters.category !== 'ALL' && row.category !== state.filters.category) return false;
+          if (state.filters.billStatus !== 'ALL') {
+            if (state.filters.billStatus === 'AUDIT_FLAG') {
+              if (!row.auditFlag || !row.auditFlag.trim()) return false;
+            } else if (row.billStatus !== state.filters.billStatus) {
+              return false;
+            }
+          }
+          if (q) {
+            const hay = `${row.date} ${row.requestUser} ${row.refNo} ${row.amount} ${row.purpose} ${row.category} ${row.billStatus || ''} ${row.auditFlag || ''} ${row.sourceFile || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      // Filter helper for Line Items
+      function getFilteredLineItems() {
+        const q = state.filters.search.trim().toLowerCase();
+        return state.lineItems.filter((item) => {
+          if (state.filters.user !== 'ALL' && item.requestUser !== state.filters.user) return false;
+          if (state.filters.category !== 'ALL' && (item.category || 'RC') !== state.filters.category) return false;
+          if (state.filters.billStatus !== 'ALL') {
+            if (state.filters.billStatus === 'AUDIT_FLAG') {
+              if (!item.auditNote || !item.auditNote.trim()) return false;
+            } else if (item.billStatus !== state.filters.billStatus) {
+              return false;
+            }
+          }
+          if (q) {
+            const hay = `${item.refNo} ${item.date} ${item.requestUser} ${item.route} ${item.amount} ${item.billStatus} ${item.sourceFile} ${item.auditNote || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      // Update Top KPI Cards
+      function updateKPIs() {
+        const grossTotal = state.summaryRows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+        const netBalance = grossTotal - (Number(state.advanceCovered) || 0);
+
+        let billIssuedSum = 0;
+        let billIssuedCount = 0;
+        let billNotIssuedSum = 0;
+        let billNotIssuedCount = 0;
+
+        state.summaryRows.forEach((row) => {
+          const amt = Number(row.amount) || 0;
+          if (row.billStatus === 'Bill Attached/Issued') {
+            billIssuedSum += amt;
+            billIssuedCount += 1;
+          } else if (row.billStatus === 'Bill Not Issued') {
+            billNotIssuedSum += amt;
+            billNotIssuedCount += 1;
+          }
+        });
+
+        document.getElementById('kpiGrossTotal').textContent = formatLKR(grossTotal);
+        document.getElementById('kpiGrossSub').textContent = `Across ${state.summaryRows.length} expense row${state.summaryRows.length === 1 ? '' : 's'}`;
+
+        document.getElementById('kpiBillIssued').textContent = formatLKR(billIssuedSum);
+        document.getElementById('kpiBillIssuedSub').textContent = `${billIssuedCount} entr${billIssuedCount === 1 ? 'y' : 'ies'} with bill`;
+
+        document.getElementById('kpiBillNotIssued').textContent = formatLKR(billNotIssuedSum);
+        document.getElementById('kpiBillNotIssuedSub').textContent = `${billNotIssuedCount} entr${billNotIssuedCount === 1 ? 'y' : 'ies'} without bill`;
+
+        document.getElementById('kpiAdvanceDisplay').textContent = formatLKR(state.advanceCovered);
+        document.getElementById('kpiNetBalance').textContent = formatLKR(netBalance);
+
+        document.getElementById('badgeSummaryCount').textContent = state.summaryRows.length;
+        document.getElementById('badgeLineItemsCount').textContent = state.lineItems.length;
+      }
+
+      // Render Summary Table
+      function renderSummaryTable() {
+        const tbody = document.getElementById('summaryTableBody');
+        const tfoot = document.getElementById('summaryTableFooter');
+        const rows = getFilteredSummaryRows();
+
+        const filteredSum = rows.reduce((acc, r) => acc + (Number(r.amount) || 0), 0);
+        document.getElementById('filteredSummarySubtotal').textContent = `Filtered Sum: ${formatLKR(filteredSum)}`;
+
+        if (!rows.length) {
+          const isCompletelyBlank = state.summaryRows.length === 0;
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="px-6 py-12 text-center">
+                <div class="max-w-sm mx-auto space-y-2">
+                  <p class="text-sm font-semibold text-slate-800">
+                    ${isCompletelyBlank ? 'Your expense ledger is currently blank' : 'No entries match your active filters'}
+                  </p>
+                  <p class="text-xs text-slate-500">
+                    ${isCompletelyBlank ? `Click <span class="font-semibold text-indigo-600">+ Add Expense Row</span> to start from Ref.No ${getNextRefNo()}, or import a CSV file.` : 'Try clearing your search or filter selections above.'}
+                  </p>
+                </div>
+              </td>
+            </tr>`;
+          tfoot.innerHTML = '';
+          return;
+        }
+
+        tbody.innerHTML = rows
+          .map((row) => {
+            const hasAudit = Boolean(row.auditFlag && row.auditFlag.trim());
+            const categoryOptions = CATEGORIES.map(
+              (c) => `<option value="${c}" ${row.category === c ? 'selected' : ''}>${c}</option>`
+            ).join('');
+
+            const statusBadge = hasAudit
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200" title="${escapeHtml(row.auditFlag)}">
+                   <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                   Audit Flag
+                 </span>
+                 <p class="text-[11px] text-amber-800/90 mt-1 leading-snug">${escapeHtml(row.auditFlag)}</p>`
+              : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                   ${escapeHtml(row.billStatus || 'Recorded')}
+                 </span>`;
+
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-4 py-3 text-xs sm:text-sm text-slate-700 whitespace-nowrap tabular-nums">${escapeHtml(row.date)}</td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <input
+                    type="text"
+                    value="${escapeHtml(row.requestUser)}"
+                    data-inline-user="${escapeHtml(row.id)}"
+                    aria-label="Request User for Ref ${escapeHtml(row.refNo)}"
+                    class="inline-user-input w-40 px-2 py-1 text-xs sm:text-sm font-medium text-slate-900 bg-transparent hover:bg-white focus:bg-white border border-transparent hover:border-slate-300 focus:border-indigo-500 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition"
+                    title="Edit Request User inline"
+                  />
+                </td>
+                <td class="px-4 py-3 font-mono text-xs sm:text-sm font-semibold text-indigo-700 whitespace-nowrap tabular-nums">${escapeHtml(row.refNo)}</td>
+                <td class="px-4 py-3 text-right font-semibold text-slate-900 whitespace-nowrap tabular-nums">${formatLKR(row.amount)}</td>
+                <td class="px-4 py-3 text-slate-800">
+                  <div class="font-medium text-xs sm:text-sm">${escapeHtml(row.purpose)}</div>
+                  ${row.sourceFile ? `<div class="text-[11px] text-slate-400 truncate max-w-xs">${escapeHtml(row.sourceFile)}</div>` : ''}
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <select
+                    data-inline-category="${escapeHtml(row.id)}"
+                    aria-label="Category for Ref ${escapeHtml(row.refNo)}"
+                    class="inline-category-select px-2.5 py-1 text-xs font-semibold rounded-md border border-slate-300 bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                  >
+                    ${categoryOptions}
+                  </select>
+                </td>
+                <td class="px-4 py-3 text-xs">${statusBadge}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-edit-id="${escapeHtml(row.id)}"
+                      class="btn-edit-row px-2.5 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-md transition cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      data-delete-id="${escapeHtml(row.id)}"
+                      class="btn-delete-row px-2.5 py-1 text-xs font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-md transition cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        const grossAll = state.summaryRows.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+        const netAll = grossAll - (Number(state.advanceCovered) || 0);
+
+        tfoot.innerHTML = `
+          <tr>
+            <td colspan="3" class="px-4 py-3 text-xs uppercase tracking-wider text-slate-600">
+              Filtered Total (${rows.length} row${rows.length === 1 ? '' : 's'})
+            </td>
+            <td class="px-4 py-3 text-right text-sm font-bold text-slate-900">${formatLKR(filteredSum)}</td>
+            <td colspan="4" class="px-4 py-3 text-xs text-slate-500 font-normal">
+              Gross All Rows: ${formatLKR(grossAll)} &middot; Advance: ${formatLKR(state.advanceCovered)} &middot; Net: ${formatLKR(netAll)}
+            </td>
+          </tr>
+        `;
+
+        // Bind inline Request User updates
+        tbody.querySelectorAll('.inline-user-input').forEach((input) => {
+          input.addEventListener('change', (e) => {
+            const id = e.target.getAttribute('data-inline-user');
+            const nextVal = e.target.value.trim();
+            if (!nextVal) {
+              showToast('Request User cannot be empty.', 'warn');
+              renderSummaryTable();
+              return;
+            }
+            const targetRow = state.summaryRows.find((r) => r.id === id);
+            if (targetRow) {
+              targetRow.requestUser = nextVal;
+              saveToStorage();
+              refreshUserFilterOptions();
+              renderLineItemsTable();
+              showToast(`Updated Request User to "${nextVal}"`, 'success');
+            }
+          });
+        });
+
+        // Bind inline Category updates
+        tbody.querySelectorAll('.inline-category-select').forEach((sel) => {
+          sel.addEventListener('change', (e) => {
+            const id = e.target.getAttribute('data-inline-category');
+            const targetRow = state.summaryRows.find((r) => r.id === id);
+            if (targetRow) {
+              targetRow.category = e.target.value;
+              saveToStorage();
+              showToast(`Category set to ${e.target.value} for Ref.No ${targetRow.refNo}`, 'success');
+            }
+          });
+        });
+
+        // Bind Edit buttons
+        tbody.querySelectorAll('.btn-edit-row').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-edit-id');
+            openEditModal(id);
+          });
+        });
+
+        // Bind Delete buttons
+        tbody.querySelectorAll('.btn-delete-row').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.getAttribute('data-delete-id');
+            const row = state.summaryRows.find((r) => r.id === id);
+            if (!row) return;
+            const ok = await confirmDialog(
+              'Delete Expense Row',
+              `Remove Ref.No ${row.refNo} (${row.purpose} — ${formatLKR(row.amount)}) from the ledger?`
+            );
+            if (ok) {
+              state.summaryRows = state.summaryRows.filter((r) => r.id !== id);
+              saveToStorage();
+              refreshAll();
+              showToast(`Deleted Ref.No ${row.refNo}`, 'info');
+            }
+          });
+        });
+      }
+
+      // Render Bill Status & Audit Notes Table
+      function renderLineItemsTable() {
+        const tbody = document.getElementById('lineItemsTableBody');
+        const tfoot = document.getElementById('lineItemsTableFooter');
+        const items = getFilteredLineItems();
+
+        const filteredSum = items.reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+        document.getElementById('filteredLineItemsSubtotal').textContent = `Filtered Sum: ${formatLKR(filteredSum)}`;
+
+        if (!items.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="px-6 py-12 text-center text-sm text-slate-500">
+                No bill status or audit entries recorded yet. Add expense rows to track bill status and notes.
+              </td>
+            </tr>`;
+          tfoot.innerHTML = '';
+          return;
+        }
+
+        tbody.innerHTML = items
+          .map((item, idx) => {
+            let billBadgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
+            if (item.billStatus === 'Bill Attached/Issued') {
+              billBadgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+            } else if (item.billStatus === 'Bill Not Issued') {
+              billBadgeClass = 'bg-amber-50 text-amber-800 border-amber-200';
+            }
+
+            const hasNote = Boolean(item.auditNote && item.auditNote.trim());
+            return `
+              <tr class="hover:bg-slate-50/80 transition">
+                <td class="px-3.5 py-2.5 text-xs text-slate-400 tabular-nums">${idx + 1}</td>
+                <td class="px-3.5 py-2.5 font-mono text-xs font-semibold text-indigo-700 tabular-nums whitespace-nowrap">${escapeHtml(item.refNo)}</td>
+                <td class="px-3.5 py-2.5 text-xs text-slate-700 tabular-nums whitespace-nowrap">${escapeHtml(item.date)}</td>
+                <td class="px-3.5 py-2.5 text-xs font-medium text-slate-900 whitespace-nowrap">${escapeHtml(item.requestUser)}</td>
+                <td class="px-3.5 py-2.5 text-xs sm:text-sm text-slate-800">${escapeHtml(item.route)}</td>
+                <td class="px-3.5 py-2.5 text-right text-xs sm:text-sm font-semibold text-slate-900 tabular-nums whitespace-nowrap">${formatLKR(item.amount)}</td>
+                <td class="px-3.5 py-2.5 whitespace-nowrap">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${billBadgeClass}">
+                    ${escapeHtml(item.billStatus)}
+                  </span>
+                </td>
+                <td class="px-3.5 py-2.5 text-xs text-slate-500">
+                  <div class="font-medium text-slate-600">${escapeHtml(item.sourceFile)}</div>
+                  ${hasNote ? `<div class="text-amber-800 bg-amber-50/80 border border-amber-200/80 rounded px-2 py-0.5 mt-1">${escapeHtml(item.auditNote)}</div>` : ''}
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        tfoot.innerHTML = `
+          <tr>
+            <td colspan="5" class="px-3.5 py-3 text-xs uppercase tracking-wider text-slate-600">
+              Filtered Total (${items.length} entr${items.length === 1 ? 'y' : 'ies'})
+            </td>
+            <td class="px-3.5 py-3 text-right text-sm font-bold text-slate-900">${formatLKR(filteredSum)}</td>
+            <td colspan="2" class="px-3.5 py-3 text-xs text-slate-500 font-normal">
+              Next available Ref.No: ${getNextRefNo()}
+            </td>
+          </tr>
+        `;
+      }
+
+      // Update Filter Status Summary
+      function updateFilterSummary() {
+        const sCount = getFilteredSummaryRows().length;
+        const lCount = getFilteredLineItems().length;
+        document.getElementById('filterResultSummary').textContent =
+          `Showing ${sCount} of ${state.summaryRows.length} ledger rows · ${lCount} of ${state.lineItems.length} bill/audit records · Next Ref.No: ${getNextRefNo()}`;
+      }
+
+      // Refresh entire UI
+      function refreshAll() {
+        syncLineItemsFromSummary();
+        refreshUserFilterOptions();
+        updateKPIs();
+        renderSummaryTable();
+        renderLineItemsTable();
+        updateFilterSummary();
+      }
+
+      // Tab Switching
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const tabSummary = document.getElementById('tabSummaryLedger');
+        const tabItemized = document.getElementById('tabItemizedAudit');
+        const viewSummary = document.getElementById('viewSummaryLedger');
+        const viewItemized = document.getElementById('viewItemizedAudit');
+
+        if (tab === 'summary') {
+          tabSummary.className = 'py-3 px-1 border-b-2 text-sm font-semibold border-indigo-600 text-indigo-600 whitespace-nowrap flex items-center gap-2 cursor-pointer';
+          tabItemized.className = 'py-3 px-1 border-b-2 text-sm font-medium border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap flex items-center gap-2 cursor-pointer';
+          viewSummary.classList.remove('hidden');
+          viewItemized.classList.add('hidden');
+        } else {
+          tabItemized.className = 'py-3 px-1 border-b-2 text-sm font-semibold border-indigo-600 text-indigo-600 whitespace-nowrap flex items-center gap-2 cursor-pointer';
+          tabSummary.className = 'py-3 px-1 border-b-2 text-sm font-medium border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 whitespace-nowrap flex items-center gap-2 cursor-pointer';
+          viewItemized.classList.remove('hidden');
+          viewSummary.classList.add('hidden');
+        }
+      }
+
+      // Open Add Modal (blank fields, Ref.No auto-incrementing from 1064, Category defaulting to RC)
+      function openAddModal() {
+        document.getElementById('modalTitle').textContent = 'Add Expense Entry';
+        document.getElementById('editRowId').value = '';
+        document.getElementById('fieldDate').value = new Date().toISOString().slice(0, 10);
+        document.getElementById('fieldRefNo').value = getNextRefNo();
+        document.getElementById('fieldRequestUser').value = '';
+        document.getElementById('fieldAmount').value = '';
+        document.getElementById('fieldPurpose').value = '';
+        document.getElementById('fieldCategory').value = 'RC';
+        document.getElementById('fieldBillStatus').value = 'Mixed (Bill & Unbilled)';
+        document.getElementById('fieldAuditFlag').value = '';
+        document.getElementById('expenseModal').classList.remove('hidden');
+        document.getElementById('fieldRequestUser').focus();
+      }
+
+      // Open Edit Modal
+      function openEditModal(id) {
+        const row = state.summaryRows.find((r) => r.id === id);
+        if (!row) return;
+        document.getElementById('modalTitle').textContent = `Edit Expense Entry — Ref.No ${row.refNo}`;
+        document.getElementById('editRowId').value = row.id;
+        document.getElementById('fieldDate').value = row.date;
+        document.getElementById('fieldRefNo').value = row.refNo;
+        document.getElementById('fieldRequestUser').value = row.requestUser;
+        document.getElementById('fieldAmount').value = row.amount;
+        document.getElementById('fieldPurpose').value = row.purpose;
+        document.getElementById('fieldCategory').value = CATEGORIES.includes(row.category) ? row.category : 'RC';
+        document.getElementById('fieldBillStatus').value = row.billStatus || 'Mixed (Bill & Unbilled)';
+        document.getElementById('fieldAuditFlag').value = row.auditFlag || '';
+        document.getElementById('expenseModal').classList.remove('hidden');
+      }
+
+      function closeExpenseModal() {
+        document.getElementById('expenseModal').classList.add('hidden');
+      }
+
+      // Export CSV (matches user's exact 6 columns + optional metadata)
+      function exportCSV() {
+        const rows = getFilteredSummaryRows();
+        const headers = ['Date', 'Request User', 'Ref.No', 'Amount (LKR)', 'Purpose', 'Category', 'Bill Status', 'Audit Flag'];
+        const csvLines = [headers.map((h) => `"${h}"`).join(',')];
+
+        rows.forEach((r) => {
+          const vals = [
+            r.date,
+            r.requestUser,
+            r.refNo,
+            Number(r.amount) || 0,
+            r.purpose,
+            r.category,
+            r.billStatus || '',
+            r.auditFlag || '',
+          ];
+          csvLines.push(vals.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','));
+        });
+
+        // Append Advance & Net summary lines at bottom for convenience
+        const gross = rows.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+        const net = gross - (Number(state.advanceCovered) || 0);
+        csvLines.push(`"","","Gross Total",${gross},"","","",""`);
+        csvLines.push(`"","","Advance Covered",${Number(state.advanceCovered) || 0},"","","",""`);
+        csvLines.push(`"","","Net Balance",${net},"","","",""`);
+
+        const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `LKR_Expense_Ledger_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${rows.length} summary rows to CSV`, 'success');
+      }
+
+      // Export JSON
+      function exportJSON() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          currency: 'LKR',
+          advanceCovered: state.advanceCovered,
+          grossTotal: state.summaryRows.reduce((a, b) => a + (Number(b.amount) || 0), 0),
+          netBalance: state.summaryRows.reduce((a, b) => a + (Number(b.amount) || 0), 0) - (Number(state.advanceCovered) || 0),
+          summaryRows: state.summaryRows,
+          lineItems: state.lineItems,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `LKR_Expense_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported JSON ledger backup', 'success');
+      }
+
+      // Simple RFC-4180 compliant CSV parser for batch import
+      function parseCSVLine(line) {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (inQuotes) {
+            if (ch === '"' && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              current += ch;
+            }
+          } else if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            result.push(current.trim());
+            current = '';
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current.trim());
+        return result;
+      }
+
+      function handleCSVImport(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const text = String(e.target.result || '');
+            const lines = text
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter((l) => l.length > 0);
+
+            if (lines.length < 2) {
+              showToast('CSV appears empty or missing data rows.', 'warn');
+              return;
+            }
+
+            const headerCols = parseCSVLine(lines[0]).map((h) => h.toLowerCase());
+            const startIdx = headerCols.some((h) => h.includes('date') || h.includes('amount') || h.includes('ref')) ? 1 : 0;
+
+            let importedCount = 0;
+            let nextRef = getNextRefNo();
+
+            for (let i = startIdx; i < lines.length; i++) {
+              const cols = parseCSVLine(lines[i]);
+              if (!cols.length) continue;
+
+              // Support both 6-column user template (Date, Request User, Ref.No, Amount, Purpose, Category) and extended
+              const dateVal = cols[0] || new Date().toISOString().slice(0, 10);
+              const userVal = cols[1] || 'Unassigned User';
+              const parsedRef = parseInt(cols[2], 10);
+              const refVal = Number.isFinite(parsedRef) && parsedRef > 0 ? parsedRef : nextRef++;
+              const rawAmt = String(cols[3] || '0').replace(/[^0-9.-]/g, '');
+              const amtVal = parseFloat(rawAmt);
+              const purposeVal = cols[4] || '';
+              const catVal = CATEGORIES.includes(cols[5]) ? cols[5] : 'RC';
+
+              // Skip summary footer rows if re-importing an exported CSV
+              if (/^(gross total|advance covered|net balance)$/i.test(refVal) || /^(gross total|advance covered|net balance)$/i.test(cols[2] || '')) {
+                continue;
+              }
+              if (!purposeVal && (!amtVal || amtVal === 0)) continue;
+
+              state.summaryRows.push({
+                id: `imp-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+                date: dateVal,
+                requestUser: userVal,
+                refNo: refVal,
+                amount: Number.isFinite(amtVal) ? amtVal : 0,
+                purpose: purposeVal || 'Imported Expense',
+                category: catVal,
+                billStatus: cols[6] || 'Mixed (Bill & Unbilled)',
+                auditFlag: cols[7] || 'Imported via CSV',
+                sourceFile: file.name,
+              });
+              importedCount += 1;
+            }
+
+            if (importedCount > 0) {
+              saveToStorage();
+              refreshAll();
+              showToast(`Imported ${importedCount} expense row(s) from ${file.name}`, 'success');
+            } else {
+              showToast('No valid expense rows found in CSV.', 'warn');
+            }
+          } catch (err) {
+            console.error(err);
+            showToast('Error parsing CSV file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Bind Event Listeners
+      function bindEvents() {
+        // Tabs
+        document.getElementById('tabSummaryLedger').addEventListener('click', () => switchTab('summary'));
+        document.getElementById('tabItemizedAudit').addEventListener('click', () => switchTab('itemized'));
+
+        // Modal controls
+        document.getElementById('btnOpenAddModal').addEventListener('click', openAddModal);
+        document.getElementById('btnCloseModal').addEventListener('click', closeExpenseModal);
+        document.getElementById('btnCancelModal').addEventListener('click', closeExpenseModal);
+
+        document.getElementById('expenseForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const editId = document.getElementById('editRowId').value;
+          const payload = {
+            date: document.getElementById('fieldDate').value.trim(),
+            refNo: parseInt(document.getElementById('fieldRefNo').value, 10) || getNextRefNo(),
+            requestUser: document.getElementById('fieldRequestUser').value.trim(),
+            amount: parseFloat(document.getElementById('fieldAmount').value) || 0,
+            purpose: document.getElementById('fieldPurpose').value.trim(),
+            category: document.getElementById('fieldCategory').value,
+            billStatus: document.getElementById('fieldBillStatus').value,
+            auditFlag: document.getElementById('fieldAuditFlag').value.trim(),
+          };
+
+          if (!payload.date || !payload.requestUser || !payload.purpose) {
+            showToast('Please fill out Date, Request User, and Purpose.', 'warn');
+            return;
+          }
+
+          if (editId) {
+            const idx = state.summaryRows.findIndex((r) => r.id === editId);
+            if (idx !== -1) {
+              state.summaryRows[idx] = { ...state.summaryRows[idx], ...payload };
+              advanceRefSequence(payload.refNo);
+              showToast(`Updated Ref.No ${payload.refNo}`, 'success');
+            }
+          } else {
+            state.summaryRows.push({
+              id: `row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              ...payload,
+              sourceFile: 'Manual Entry',
+            });
+            advanceRefSequence(payload.refNo);
+            showToast(`Added Ref.No ${payload.refNo} (${formatLKR(payload.amount)})`, 'success');
+          }
+
+          saveToStorage();
+          closeExpenseModal();
+          refreshAll();
+        });
+
+        // Advance Covered inline editor
+        document.getElementById('btnEditAdvance').addEventListener('click', () => {
+          const box = document.getElementById('advanceEditorBox');
+          const input = document.getElementById('inputAdvanceAmount');
+          input.value = state.advanceCovered;
+          box.classList.remove('hidden');
+          input.focus();
+        });
+
+        document.getElementById('btnSaveAdvance').addEventListener('click', () => {
+          const val = parseFloat(document.getElementById('inputAdvanceAmount').value);
+          state.advanceCovered = Number.isFinite(val) && val >= 0 ? val : 0;
+          document.getElementById('advanceEditorBox').classList.add('hidden');
+          saveToStorage();
+          refreshAll();
+          showToast(`Advance Covered updated to ${formatLKR(state.advanceCovered)}`, 'success');
+        });
+
+        // Filters
+        document.getElementById('filterSearch').addEventListener('input', (e) => {
+          state.filters.search = e.target.value;
+          renderSummaryTable();
+          renderLineItemsTable();
+          updateFilterSummary();
+        });
+
+        document.getElementById('filterUser').addEventListener('change', (e) => {
+          state.filters.user = e.target.value;
+          renderSummaryTable();
+          renderLineItemsTable();
+          updateFilterSummary();
+        });
+
+        document.getElementById('filterCategory').addEventListener('change', (e) => {
+          state.filters.category = e.target.value;
+          renderSummaryTable();
+          renderLineItemsTable();
+          updateFilterSummary();
+        });
+
+        document.getElementById('filterBillStatus').addEventListener('change', (e) => {
+          state.filters.billStatus = e.target.value;
+          renderSummaryTable();
+          renderLineItemsTable();
+          updateFilterSummary();
+        });
+
+        document.getElementById('btnClearFilters').addEventListener('click', () => {
+          state.filters = { search: '', user: 'ALL', category: 'ALL', billStatus: 'ALL' };
+          document.getElementById('filterSearch').value = '';
+          document.getElementById('filterUser').value = 'ALL';
+          document.getElementById('filterCategory').value = 'ALL';
+          document.getElementById('filterBillStatus').value = 'ALL';
+          renderSummaryTable();
+          renderLineItemsTable();
+          updateFilterSummary();
+          showToast('Filters cleared', 'info');
+        });
+
+        // Import & Export
+        document.getElementById('btnImportTrigger').addEventListener('click', () => {
+          document.getElementById('csvFileInput').click();
+        });
+        document.getElementById('csvFileInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) {
+            handleCSVImport(file);
+            e.target.value = '';
+          }
+        });
+        document.getElementById('btnExportCsv').addEventListener('click', exportCSV);
+        document.getElementById('btnExportJson').addEventListener('click', exportJSON);
+
+        // Reset to Blank (Ref.No 1064)
+        document.getElementById('btnResetData').addEventListener('click', async () => {
+          const ok = await confirmDialog(
+            'Reset to Blank (Ref.No 1064)',
+            'This will delete all expense entries, reset Advance Covered to LKR 0, and reset the Ref.No sequence back to 1064.'
+          );
+          if (ok) {
+            state.advanceCovered = 0;
+            state.nextRefNo = BASE_REF_NO;
+            state.summaryRows = [];
+            state.lineItems = [];
+            state.filters = { search: '', user: 'ALL', category: 'ALL', billStatus: 'ALL' };
+            document.getElementById('filterSearch').value = '';
+            document.getElementById('filterUser').value = 'ALL';
+            document.getElementById('filterCategory').value = 'ALL';
+            document.getElementById('filterBillStatus').value = 'ALL';
+            localStorage.removeItem(STORAGE_KEY);
+            refreshAll();
+            showToast('Ledger reset to blank slate starting at Ref.No 1064', 'success');
+          }
+        });
+      }
+
+      // Initialization
+      window.addEventListener('DOMContentLoaded', () => {
+        loadFromStorage();
+        bindEvents();
+        refreshAll();
+      });
+    })();
+  </script>
+</body>
+</html>
